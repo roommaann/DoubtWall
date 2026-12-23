@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Doubt Wall — Live Classroom Q&amp;A</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Auth Screen -->
+  <section id="auth-screen" class="auth-wrap">
+    <div class="card auth-card">
+      <div class="auth-header">
+        <img src="/icon.svg" alt="Doubt Wall Logo" />
+        <h1>Doubt Wall</h1>
+        <p>Anonymous live questions, upvoting &amp; AI course-outline answers</p>
+      </div>
+
+      <div class="row" style="justify-content:center; margin-bottom:1rem;">
+        <button id="tab-register" class="btn btn-sm" type="button">Create Student Account</button>
+      </div>
+
+      <form id="auth-form">
+        <div class="form-group">
+          <label for="auth-username">Username</label>
+          <input id="auth-username" type="text" placeholder="e.g. student" required />
+        </div>
+        <div id="register-name-group" class="form-group hidden">
+          <label for="auth-displayname">Display Name (private, never shown on wall)</label>
+          <input id="auth-displayname" type="text" placeholder="e.g. Jordan Lee" />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="••••••••" required />
+        </div>
+        <div id="auth-error" class="error-text hidden"></div>
+        <button id="auth-submit-btn" class="btn btn-primary" style="width:100%; margin-top:0.5rem;" type="submit">
+          Sign In
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="/icon.svg" alt="" />
+          <span>Doubt Wall</span>
+          <span id="connection-badge" class="badge badge-muted">
+            <span id="connection-dot" class="dot"></span>
+            <span id="connection-text">Connecting</span>
+          </span>
+        </div>
+
+        <nav class="nav-tabs">
+          <button id="nav-wall" class="nav-tab active" data-view="wall" type="button">Session Wall</button>
+          <button id="nav-dashboard" class="nav-tab hidden" data-view="dashboard" type="button">Dashboard (PWA)</button>
+          <button id="nav-users" class="nav-tab hidden" data-view="users" type="button">Users</button>
+        </nav>
+
+        <div class="nav-right">
+
+          <button id="install-pwa-btn" class="btn btn-sm hidden" type="button">Install App</button>
+          <span id="user-badge" class="badge badge-blue"></span>
+          <button id="logout-btn" class="btn btn-sm" type="button">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Offline notice -->
+      <div id="offline-banner" class="card hidden" style="margin-bottom:1rem; border-color:rgba(245,158,11,0.5); background:rgba(245,158,11,0.08);">
+        <strong>Offline Mode:</strong> Showing locally cached sessions &amp; answers from SQLite/PWA storage. Live posting and voting resume when reconnected.
+      </div>
+
+      <!-- View 1: Session Doubt Wall -->
+      <section id="view-wall">
+        <div class="session-bar card">
+          <div class="session-controls">
+            <select id="session-select" style="max-width:340px;" aria-label="Select session"></select>
+            <div class="join-code-group">
+              <input id="join-code-input" type="text" placeholder="Code e.g. NET-204" />
+              <button id="join-code-btn" class="btn btn-sm" type="button">Join</button>
+            </div>
+            <span id="session-status-badge" class="badge badge-green">Active</span>
+          </div>
+
+          <div class="row">
+            <button id="projector-btn" class="btn btn-sm" type="button">Projector Mode</button>
+            <button id="outline-modal-btn" class="btn btn-sm hidden" type="button">Course Outline</button>
+            <button id="new-session-btn" class="btn btn-primary btn-sm hidden" type="button">+ New Session</button>
+            <button id="toggle-session-btn" class="btn btn-sm hidden" type="button">Close Session</button>
+          </div>
+        </div>
+
+        <div class="wall-grid">
+          <!-- Main column: Ask Box + Ranked Doubts -->
+          <div class="stack">
+            <div id="teacher-panel-card" class="card hidden">
+              <div class="row-between" style="margin-bottom:0.6rem;">
+                <strong>Teacher Controls</strong>
+                <span class="badge badge-blue">Instructor View</span>
+              </div>
+              <p class="muted" style="margin-top:0; margin-bottom:0.75rem;">Manage your live class session, update the course outline for AI answers, or switch to Projector Mode.</p>
+              <div class="row" style="flex-wrap:wrap; gap:0.5rem;">
+                <button id="teacher-new-session-btn" class="btn btn-primary btn-sm" type="button">+ Add New Class</button>
+                <button id="teacher-outline-btn" class="btn btn-sm" type="button">Edit Course Outline</button>
+                <button id="teacher-projector-btn" class="btn btn-sm" type="button">Projector Mode</button>
+                <button id="teacher-dashboard-btn" class="btn btn-sm" type="button">Live Dashboard</button>
+              </div>
+            </div>
+
+            <div id="ask-doubt-card" class="card ask-card">
+              <div class="row-between" style="margin-bottom:0.5rem;">
+                <strong>Ask a Question</strong>
+                <span class="badge badge-muted">Anonymous on the wall</span>
+              </div>
+              <form id="ask-doubt-form">
+                <textarea id="doubt-input" rows="2" placeholder="Stuck on something in lecture or lab? Ask anonymously..."></textarea>
+                <div class="row-between" style="margin-top:0.6rem;">
+                  <span class="muted">AI automatically checks your course outline in the background.</span>
+                  <button id="post-doubt-btn" class="btn btn-primary" type="submit">Post Doubt</button>
+                </div>
+              </form>
+
+              <div id="duplicate-box" class="duplicate-alert hidden">
+                <div style="font-weight:700; margin-bottom:0.35rem;">Similar question already asked!</div>
+                <div id="duplicate-preview" class="muted" style="color:#fde68a; margin-bottom:0.6rem;"></div>
+                <div class="row">
+                  <button id="upvote-duplicate-btn" class="btn btn-primary btn-sm" type="button">Upvote Existing</button>
+                  <button id="force-create-btn" class="btn btn-sm" type="button">Post Anyway</button>
+                  <button id="dismiss-duplicate-btn" class="btn btn-sm" type="button">Cancel</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row-between">
+                <div class="row">
+                  <button class="btn btn-sm btn-primary filter-btn" data-filter="all" type="button">All</button>
+                  <button class="btn btn-sm filter-btn" data-filter="unanswered" type="button">Unanswered</button>
+                  <button class="btn btn-sm filter-btn" data-filter="answered" type="button">Answered</button>
+                </div>
+                <input id="doubt-search" type="search" placeholder="Search doubts or answers..." style="max-width:250px;" />
+              </div>
+            </div>
+
+            <div id="doubts-list" class="stack"></div>
+          </div>
+
+          <!-- Side column: Ask AI + Course Outline -->
+          <aside class="stack side-column">
+            <div class="card">
+              <div class="row-between" style="margin-bottom:0.5rem;">
+                <strong>Ask AI (Course Outline + Past RAG)</strong>
+
+              </div>
+              <p class="muted" style="margin-top:0;">Get an instant answer from the lecture outline and past answered doubts before posting.</p>
+              <form id="ask-ai-form">
+                <textarea id="ask-ai-input" rows="2" placeholder="e.g. What port does Wireshark filter or how does TCP handshake work?"></textarea>
+                <button id="ask-ai-btn" class="btn btn-accent" style="width:100%; margin-top:0.55rem;" type="submit">Ask AI</button>
+              </form>
+              <div id="ask-ai-result" class="hidden" style="margin-top:0.75rem;"></div>
+            </div>
+
+            <div class="card">
+              <div class="row-between" style="margin-bottom:0.4rem;">
+                <strong>Uploaded Course Outline</strong>
+                <span id="outline-code-pill" class="badge badge-blue"></span>
+              </div>
+              <pre id="outline-preview" class="muted" style="white-space:pre-wrap; font-family:inherit; margin:0; max-height:260px; overflow-y:auto;"></pre>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- View 2: Dashboard (PWA) -->
+      <section id="view-dashboard" class="hidden">
+        <!-- Admin Dashboard -->
+        <div id="dash-admin-section" class="hidden">
+          <div class="stats-grid">
+          <div class="card stat-card">
+            <div class="stat-label">Total Classes</div>
+            <div id="stat-classes" class="stat-value">0</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Active Classes</div>
+            <div id="stat-active-classes" class="stat-value" style="color:var(--success);">0</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Teachers</div>
+            <div id="stat-teachers" class="stat-value" style="color:var(--primary);">0</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">Students</div>
+            <div id="stat-students" class="stat-value" style="color:var(--accent);">0</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:1.15rem;">
+          <div class="row-between" style="margin-bottom:0.85rem;">
+            <div>
+              <strong id="dash-drill-title">Departments</strong>
+              <div id="dash-drill-subtitle" class="muted">Select a department to view its classes</div>
+            </div>
+            <div class="row">
+              <button id="dash-browse-depts-btn" class="btn btn-primary btn-sm" type="button">Browse Departments</button>
+              <button id="dash-back-depts-btn" class="btn btn-sm hidden" type="button">← Departments</button>
+              <button id="dash-back-classes-btn" class="btn btn-sm hidden" type="button">← Classes</button>
+            </div>
+          </div>
+
+          <div id="dash-step-depts" class="row" style="flex-wrap:wrap; gap:0.75rem;"></div>
+
+          <div id="dash-step-classes" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Teacher</th>
+                  <th>Join Code</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="dash-classes-body"></tbody>
+            </table>
+          </div>
+
+            <div id="dash-step-students" class="table-wrap hidden">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-class-students-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teacher Dashboard -->
+        <div id="dash-teacher-section" class="hidden">
+          <div class="card" style="margin-bottom:1.15rem;">
+            <div class="row-between" style="margin-bottom:0.6rem;">
+              <div>
+                <strong>Teacher Controls</strong>
+                <div class="muted">Create classes, edit course outlines, or open Projector Mode</div>
+              </div>
+              <span class="badge badge-blue">Instructor</span>
+            </div>
+            <div class="row" style="flex-wrap:wrap; gap:0.5rem;">
+              <button id="dash-t-new-session-btn" class="btn btn-primary btn-sm" type="button">+ Add New Class</button>
+              <button id="dash-t-outline-btn" class="btn btn-sm" type="button">Edit Course Outline</button>
+              <button id="dash-t-projector-btn" class="btn btn-sm" type="button">Projector Mode</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row-between" style="margin-bottom:0.85rem;">
+              <div>
+                <strong>My Classes</strong>
+                <div class="muted">Manage your active and past classes</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Class</th>
+                    <th>Join Code</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-teacher-classes-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hidden legacy elements kept for existing listeners -->
+        <div class="hidden">
+          <span id="stat-today"></span><span id="stat-answered"></span><span id="stat-unanswered"></span><span id="stat-ai"></span>
+          <div id="top-doubts-chart"></div>
+          <select id="dash-session-filter"></select>
+          <select id="dash-status-filter"></select>
+          <input id="dash-search" />
+          <table><tbody id="dash-table-body"></tbody></table>
+        </div>
+      </section>
+
+      <!-- View 3: Admin Users -->
+      <section id="view-users" class="hidden">
+        <div class="card" style="margin-bottom:1.15rem;">
+          <div class="row-between">
+            <div>
+              <strong>User Management</strong>
+              <div class="muted">Create a new user or view existing users</div>
+            </div>
+            <div class="row">
+              <button id="users-show-create-btn" class="btn btn-primary btn-sm" type="button">+ Create User</button>
+              <button id="users-show-existing-btn" class="btn btn-sm" type="button">Existing Users</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="users-create-panel" class="card hidden" style="margin-bottom:1.15rem;">
+          <strong style="display:block; margin-bottom:0.75rem;">Create New User</strong>
+          <form id="admin-create-user-form">
+            <div class="form-group">
+              <label for="new-user-username">Username</label>
+              <input id="new-user-username" type="text" placeholder="e.g. jdoe" required />
+            </div>
+            <div class="form-group">
+              <label for="new-user-displayname">Display Name</label>
+              <input id="new-user-displayname" type="text" placeholder="e.g. Jane Doe" required />
+            </div>
+            <div class="form-group">
+              <label for="new-user-password">Password</label>
+              <input id="new-user-password" type="password" placeholder="••••••••" required />
+            </div>
+            <div id="create-user-msg" class="muted" style="margin-bottom:0.5rem;"></div>
+            <button class="btn btn-primary btn-sm" type="submit">Create User</button>
+          </form>
+        </div>
+
+        <div id="users-existing-panel" class="card hidden">
+          <strong style="display:block; margin-bottom:0.75rem;">Existing Users</strong>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Display Name</th>
+                  <th>Role</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: New Session -->
+  <div id="new-session-modal" class="modal-backdrop hidden">
+    <div class="card modal">
+      <div class="row-between" style="margin-bottom:0.85rem;">
+        <strong>Create Live Class / Lab Session</strong>
+        <button class="btn btn-sm modal-close" type="button">Close</button>
+      </div>
+      <form id="new-session-form">
+        <div class="form-group">
+          <label for="new-session-title">Session Title</label>
+          <input id="new-session-title" type="text" placeholder="e.g. CS301 - Operating Systems Lab 5" required />
+        </div>
+        <div class="form-group">
+          <label for="new-session-code">Join Code (optional, auto-generated if empty)</label>
+          <input id="new-session-code" type="text" placeholder="e.g. OS-301" />
+        </div>
+        <div class="form-group">
+          <label for="new-session-outline">Course Outline Text (used by Semantic Kernel AI RAG)</label>
+          <textarea id="new-session-outline" rows="6" placeholder="Paste lecture bullet points, definitions, lab commands..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="new-session-file">Or upload a .txt / .md outline file</label>
+          <input id="new-session-file" type="file" accept=".txt,.md,.csv" />
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn modal-close" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Create Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Course Outline -->
+  <div id="outline-modal" class="modal-backdrop hidden">
+    <div class="card modal">
+      <div class="row-between" style="margin-bottom:0.85rem;">
+        <strong>Course Outline Text</strong>
+        <button class="btn btn-sm modal-close" type="button">Close</button>
+      </div>
+      <form id="outline-form">
+        <div class="form-group">
+          <label for="edit-outline-file">Load from .txt / .md file</label>
+          <input id="edit-outline-file" type="file" accept=".txt,.md,.csv" />
+        </div>
+        <div class="form-group">
+          <label for="edit-outline-text">Outline Content</label>
+          <textarea id="edit-outline-text" rows="10"></textarea>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn modal-close" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Outline</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Teacher Answer -->
+  <div id="answer-modal" class="modal-backdrop hidden">
+    <div class="card modal">
+      <div class="row-between" style="margin-bottom:0.75rem;">
+        <strong>Answer / Mark Doubt Resolved</strong>
+        <button class="btn btn-sm modal-close" type="button">Close</button>
+      </div>
+      <p id="answer-modal-question" style="font-weight:600; margin-top:0;"></p>
+      <form id="answer-form">
+        <div class="form-group">
+          <label for="answer-modal-text">Teacher Answer (optional if answered verbally in class)</label>
+          <textarea id="answer-modal-text" rows="4" placeholder="Write a concise answer for offline & RAG memory..."></textarea>
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btn modal-close" type="button">Cancel</button>
+          <button class="btn btn-success" type="submit">Save &amp; Mark Answered</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/lib/signalr.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

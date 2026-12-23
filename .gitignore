@@ -1,0 +1,42 @@
+# .NET build outputs
+**/bin/
+**/obj/
+
+# SQLite databases (local dev only - Supabase is used in production)
+*.db
+*.db-shm
+*.db-wal
+
+# User secrets & sensitive config - DO NOT COMMIT REAL KEYS
+# See appsettings.json - keep GroqApiKey and Supabase connection string out of git
+# Use environment variables or dotnet user-secrets in production
+appsettings.Development.json.local
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# VS Code
+.vscode/
+
+# Rider
+.idea/
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker volumes
+docker-volume/
+
+# Logs
+logs/
+*.log

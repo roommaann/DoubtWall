@@ -1,0 +1,17 @@
+{
+  "name": "Doubt Wall - Live Classroom Q&A",
+  "short_name": "DoubtWall",
+  "description": "Anonymous live classroom questions, real-time upvoting, AI outline RAG, and teacher PWA dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
